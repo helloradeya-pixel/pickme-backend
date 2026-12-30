@@ -212,6 +212,40 @@ app.get("/project/:code", async (req, res) => {
 })
 
 // =====================
+// SUBMIT SELECTED PHOTOS
+// =====================
+app.post("/project/:code/submit", async (req, res) => {
+  try {
+    const { code } = req.params
+    const { selected_photos, client_name, drive_link } = req.body
+
+    const webhookUrl = process.env.RADEYA_WEBHOOK_URL
+    if (webhookUrl) {
+      fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Webhook-Secret": process.env.WEBHOOK_SECRET || ""
+        },
+        body: JSON.stringify({
+          event: "pickme_submitted",
+          code,
+          client_name: client_name || "",
+          drive_link: drive_link || "",
+          selected_photos: selected_photos || [],
+          status: "siap_upload"
+        })
+      }).catch((e) => console.log("⚠️ WEBHOOK ERROR:", e.message))
+    }
+
+    return res.json({ ok: true, code, count: (selected_photos || []).length })
+  } catch (err) {
+    console.log("❌ SUBMIT ERROR:", err.message)
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+// =====================
 // START SERVER
 // =====================
 app.listen(PORT, "0.0.0.0", () => {
